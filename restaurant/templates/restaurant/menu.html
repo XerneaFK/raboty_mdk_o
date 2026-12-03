@@ -1,50 +1,190 @@
-{% extends "restaurant/base.html" %}
-{% block title %}Меню | Ресторан{% endblock %}
+{% extends 'base.html' %}
+{% load restaurant_tags %}
+
+{% block title %}Меню — Ресторан «Уют»{% endblock %}
+
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div>
-        <h1 class="fw-bold mb-1">Наше меню</h1>
-        <p class="text-secondary mb-0">Выберите блюдо, чтобы узнать подробности.</p>
-    </div>
-    <a href="/orders/create/" class="btn btn-success">Оформить заказ</a>
-</div>
-
-<form method="get" class="row g-2 align-items-end mb-4">
-    <div class="col-md-5">
-        <label for="category" class="form-label">Категория</label>
-        <select id="category" name="category" class="form-select">
-            <option value="">Все категории</option>
-            {% for category in categories %}
-                <option value="{{ category.id }}" {% if request.GET.category == category.id|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-success">Фильтровать</button>
-        <a href="/menu/" class="btn btn-outline-secondary">Сбросить</a>
-    </div>
-</form>
-
 <div class="row g-4">
-    {% for dish in dishes %}
-    <div class="col-sm-6 col-lg-4">
-        <div class="card food-card">
-            <div class="card-body d-flex flex-column">
-                <span class="badge text-bg-success align-self-start mb-3">{{ dish.category.name }}</span>
-                <h2 class="h4 card-title">{{ dish.name }}</h2>
-                <p class="text-secondary flex-grow-1">{{ dish.description|default:"Описание скоро появится." }}</p>
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="text-secondary small">{{ dish.weight }} г</span>
-                    <span class="fs-5 fw-bold">{{ dish.price }} ₽</span>
+    <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Меню ресторана</h1>
+                <p class="text-secondary mb-0">
+                    Всего блюд: <strong>{% total_dishes %}</strong>.
+                    Средняя цена: <strong>{% average_price as avg %}{{ avg|currency }}</strong>.
+                </p>
+            </div>
+            <a href="{% url 'restaurant:dish_create' %}" class="btn btn-success">
+                <i class="bi bi-plus-lg"></i> Добавить блюдо
+            </a>
+        </div>
+
+        <!-- GET-форма: поиск по названию и фильтр по категории -->
+        <form method="get" action="{% url 'restaurant:dish_list' %}" class="row g-2 align-items-end mb-4">
+            <div class="col-md-6">
+                <label for="q" class="form-label">Поиск по названию</label>
+                <input type="search" id="q" name="q" class="form-control"
+                       value="{{ search_query }}" placeholder="Например, паста">
+            </div>
+            <div class="col-md-4">
+                <label for="category" class="form-label">Категория</label>
+                <select id="category" name="category" class="form-select">
+                    <option value="">Все категории</option>
+                    {% for category in categories %}
+                    <option value="{{ category.pk }}"
+                            {% if selected_category == category.pk|stringformat:'s' %}selected{% endif %}>
+                        {{ category.name }} ({{ category.dishes_count }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-search"></i> Найти
+                </button>
+            </div>
+        </form>
+
+        {% if search_query or selected_category %}
+        <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>
+                Найдено блюд: <strong>{{ paginator.count }}</strong>
+                {% if search_query %}по запросу «{{ search_query }}»{% endif %}
+            </span>
+            <a href="{% url 'restaurant:dish_list' %}" class="btn btn-sm btn-outline-secondary">
+                Сбросить фильтры
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="row g-4">
+            {% for dish in dishes %}
+            <div class="col-sm-6 col-xl-4">
+                <div class="card dish-card h-100">
+                    <div class="card-body d-flex flex-column">
+                        <span class="badge text-bg-success align-self-start mb-2">
+                            {{ dish.category.name }}
+                        </span>
+                        <h2 class="h5 card-title">{{ dish.name }}</h2>
+                        <p class="text-secondary small flex-grow-1 mb-3">
+                            {{ dish.description|default:"Описание скоро появится."|truncatewords:14 }}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-secondary small">
+                                <i class="bi bi-basket"></i> {{ dish.weight }} г
+                            </span>
+                            <span class="fs-5 fw-bold">{{ dish.price|currency }}</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white border-0 d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1"
+                                data-bs-toggle="modal" data-bs-target="#dishModal{{ dish.pk }}">
+                            <i class="bi bi-eye"></i> Просмотр
+                        </button>
+                        <a href="{% url 'restaurant:dish_detail' dish.pk %}"
+                           class="btn btn-success btn-sm flex-grow-1">
+                            Подробнее
+                        </a>
+                    </div>
                 </div>
-                <a href="/menu/{{ dish.pk }}/" class="btn btn-success w-100">Подробнее</a>
+            </div>
+
+            <!-- Модальное окно быстрого просмотра блюда -->
+            <div class="modal fade" id="dishModal{{ dish.pk }}" tabindex="-1"
+                 aria-labelledby="dishModalLabel{{ dish.pk }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-dark text-white">
+                            <h5 class="modal-title" id="dishModalLabel{{ dish.pk }}">{{ dish.name }}</h5>
+                            <button type="button" class="btn-close btn-close-white"
+                                    data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p><strong>Категория:</strong> {{ dish.category.name }}</p>
+                            <p><strong>Вес:</strong> {{ dish.weight }} г
+                                ({{ dish.weight|weight_label }})</p>
+                            <p><strong>Цена:</strong> {{ dish.price|currency }}</p>
+                            <p class="mb-0">{{ dish.description|default:"Описание скоро появится." }}</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary"
+                                    data-bs-dismiss="modal">Закрыть</button>
+                            <a href="{% url 'restaurant:dish_detail' dish.pk %}" class="btn btn-success">
+                                Открыть карточку
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="alert alert-info mb-0">
+                    Ничего не найдено. Попробуйте изменить запрос или выбрать другую категорию.
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if is_paginated %}
+        <nav class="mt-4" aria-label="Навигация по страницам меню">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">
+                        &laquo;
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+                {% endif %}
+
+                {% for num in paginator.page_range %}
+                    {% if num == page_obj.number %}
+                    <li class="page-item active" aria-current="page">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% else %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ num }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">
+                            {{ num }}
+                        </a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">
+                        &raquo;
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+                {% endif %}
+            </ul>
+            <p class="text-center text-secondary small">
+                Страница {{ page_obj.number }} из {{ paginator.num_pages }}
+            </p>
+        </nav>
+        {% endif %}
+    </div>
+
+    <aside class="col-lg-3">
+        {% show_category_filter %}
+        {% show_popular_dishes 5 %}
+
+        <div class="card info-card">
+            <div class="card-body">
+                <h6 class="text-uppercase text-secondary small mb-1">Свободных столиков</h6>
+                <div class="display-6 fw-bold text-success">{% free_tables %}</div>
+                <a href="{% url 'orders:order_create' %}" class="btn btn-success btn-sm w-100 mt-2">
+                    <i class="bi bi-bag-check"></i> Оформить заказ
+                </a>
             </div>
         </div>
-    </div>
-    {% empty %}
-    <div class="col-12">
-        <div class="alert alert-info mb-0">Блюда не найдены. Попробуйте выбрать другую категорию.</div>
-    </div>
-    {% endfor %}
+    </aside>
 </div>
 {% endblock %}

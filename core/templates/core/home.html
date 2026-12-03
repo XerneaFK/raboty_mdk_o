@@ -1,59 +1,110 @@
-{% extends "restaurant/base.html" %}
-{% block title %}Главная | Ресторан{% endblock %}
+{% extends 'base.html' %}
+{% load restaurant_tags %}
+
+{% block title %}Главная — Ресторан «Уют»{% endblock %}
 
 {% block content %}
-<section class="hero text-center mt-3">
-    <h1 class="display-5 fw-bold">Добро пожаловать в наш ресторан!</h1>
+<section class="hero text-center mb-4">
+    <h1 class="display-6 fw-bold">Добро пожаловать в ресторан «Уют»!</h1>
     <p class="lead mt-3 mb-0">
-        Вкусные блюда, свежие продукты и уютная атмосфера.
+        Домашняя кухня, свежие продукты и внимательные официанты.
     </p>
-    <a href="/menu/" class="btn btn-light btn-lg mt-4">
-        Посмотреть меню
-    </a>
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+        <a href="{% url 'restaurant:dish_list' %}" class="btn btn-light btn-lg">
+            <i class="bi bi-card-list"></i> Посмотреть меню
+        </a>
+        <a href="{% url 'orders:order_create' %}" class="btn btn-outline-light btn-lg">
+            <i class="bi bi-bag-check"></i> Оформить заказ
+        </a>
+    </div>
 </section>
 
-<div class="row g-4 mt-4">
-    <div class="col-md-4">
-        <div class="card food-card text-center">
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card info-card text-center h-100">
             <div class="card-body">
-                <div class="display-5 mb-3">🍽️</div>
-                <h2 class="h4">Наше меню</h2>
-                <p class="text-secondary">
-                    Познакомьтесь с блюдами и выберите то, что вам нравится.
+                <div class="display-6 text-success"><i class="bi bi-egg-fried"></i></div>
+                <div class="fs-3 fw-bold">{% total_dishes %}</div>
+                <div class="text-secondary small">блюд в меню</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card info-card text-center h-100">
+            <div class="card-body">
+                <div class="display-6 text-success"><i class="bi bi-tags"></i></div>
+                <div class="fs-3 fw-bold">{{ categories|length }}</div>
+                <div class="text-secondary small">категорий</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card info-card text-center h-100">
+            <div class="card-body">
+                <div class="display-6 text-success"><i class="bi bi-cup-hot"></i></div>
+                <div class="fs-3 fw-bold">{{ tables_count }}</div>
+                <div class="text-secondary small">столиков в зале</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card info-card text-center h-100">
+            <div class="card-body">
+                <div class="display-6 text-success"><i class="bi bi-unlock"></i></div>
+                <div class="fs-3 fw-bold">{% free_tables %}</div>
+                <div class="text-secondary small">свободно сейчас</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <h2 class="h3 fw-bold mb-3">Что можно сделать</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="card info-card h-100">
+                    <div class="card-body">
+                        <h3 class="h5"><i class="bi bi-card-list text-success"></i> Меню</h3>
+                        <p class="text-secondary mb-3">
+                            Все блюда с ценами, весом и описанием. Работает поиск
+                            по названию и фильтр по категории.
+                        </p>
+                        <a href="{% url 'restaurant:dish_list' %}" class="btn btn-outline-success btn-sm">
+                            Открыть меню
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card info-card h-100">
+                    <div class="card-body">
+                        <h3 class="h5"><i class="bi bi-bag-check text-success"></i> Заказ</h3>
+                        <p class="text-secondary mb-3">
+                            Выберите свободный столик, блюдо и количество порций —
+                            заказ сохранится в базе данных.
+                        </p>
+                        <a href="{% url 'orders:order_create' %}" class="btn btn-outline-success btn-sm">
+                            Оформить заказ
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card info-card mt-3">
+            <div class="card-body">
+                <h3 class="h5"><i class="bi bi-clock-history text-success"></i> Как мы работаем</h3>
+                <p class="text-secondary mb-0">
+                    Ежедневно с 10:00 до 23:00. Бронь столика — по телефону.
+                    Средний чек по меню: <strong>{% average_price as avg %}{{ avg|currency }}</strong>.
                 </p>
-                <a href="/menu/" class="btn btn-outline-success">
-                    Посмотреть меню
-                </a>
             </div>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card food-card text-center">
-            <div class="card-body">
-                <div class="display-5 mb-3">🪑</div>
-                <h2 class="h4">Столики</h2>
-                <p class="text-secondary">
-                    Выберите столик и оформите заказ в несколько простых шагов.
-                </p>
-                <a href="/orders/create/" class="btn btn-outline-success">
-                    Оформить заказ
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card food-card text-center">
-            <div class="card-body">
-                <div class="display-5 mb-3">🌿</div>
-                <h2 class="h4">О нашем ресторане</h2>
-                <p class="text-secondary">
-                    Мы ценим качество продуктов, вкусную еду и уютную атмосферу.
-                </p>
-                <span class="text-success fw-semibold">Вкусно. Уютно. С душой.</span>
-            </div>
-        </div>
+    <div class="col-lg-4">
+        {% show_popular_dishes 5 %}
     </div>
 </div>
 {% endblock %}

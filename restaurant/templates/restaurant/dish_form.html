@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load restaurant_tags %}
+
+{% block title %}Новое блюдо — Ресторан «Уют»{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Главная</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'restaurant:dish_list' %}">Меню</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Новое блюдо</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card info-card">
+            <div class="card-header bg-dark text-white py-3">
+                <h1 class="h4 mb-0"><i class="bi bi-plus-circle"></i> Добавить блюдо в меню</h1>
+            </div>
+            <div class="card-body p-4">
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">
+                            {{ form.name.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.name }}
+                        {% if form.name.help_text %}
+                        <div class="form-text">{{ form.name.help_text }}</div>
+                        {% endif %}
+                        {% for error in form.name.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.category.id_for_label }}" class="form-label">
+                                {{ form.category.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.category }}
+                            {% for error in form.category.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.price.id_for_label }}" class="form-label">
+                                {{ form.price.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.price }}
+                            {% if form.price.help_text %}
+                            <div class="form-text">{{ form.price.help_text }}</div>
+                            {% endif %}
+                            {% for error in form.price.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.weight.id_for_label }}" class="form-label">
+                                {{ form.weight.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.weight }}
+                            {% if form.weight.help_text %}
+                            <div class="form-text">{{ form.weight.help_text }}</div>
+                            {% endif %}
+                            {% for error in form.weight.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            {{ form.description.label }}
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.help_text %}
+                        <div class="form-text">{{ form.description.help_text }}</div>
+                        {% endif %}
+                        {% for error in form.description.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> Сохранить блюдо
+                        </button>
+                        <a href="{% url 'restaurant:dish_list' %}" class="btn btn-outline-secondary">
+                            Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer bg-white text-secondary small">
+                Категорий в базе: {{ categories_count }}.
+                Новая категория добавляется через админ-панель Django.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

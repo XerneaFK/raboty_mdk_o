@@ -1,21 +1,71 @@
-{% extends "restaurant/base.html" %}
-{% block title %}{{ dish.name }} | Ресторан{% endblock %}
+{% extends 'base.html' %}
+{% load restaurant_tags %}
+
+{% block title %}{{ dish.name }} — Ресторан «Уют»{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center mt-3">
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Главная</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'restaurant:dish_list' %}">Меню</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ dish.name }}</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
     <div class="col-lg-8">
-        <div class="card food-card">
+        <div class="card info-card">
             <div class="card-body p-4 p-md-5">
                 <span class="badge text-bg-success mb-3">{{ dish.category.name }}</span>
                 <h1 class="fw-bold">{{ dish.name }}</h1>
-                <p class="text-secondary mt-3">{{ dish.description|default:"Описание скоро появится." }}</p>
-                <div class="d-flex flex-wrap gap-4 my-4">
-                    <div><div class="small text-secondary">Вес</div><strong>{{ dish.weight }} г</strong></div>
-                    <div><div class="small text-secondary">Стоимость</div><strong class="fs-4">{{ dish.price }} ₽</strong></div>
+                <p class="text-secondary mt-3 fs-5">
+                    {{ dish.description|default:"Описание скоро появится." }}
+                </p>
+
+                <div class="row g-3 my-4">
+                    <div class="col-6 col-md-3">
+                        <div class="text-secondary small">Цена</div>
+                        <div class="fs-4 fw-bold">{{ dish.price|currency }}</div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="text-secondary small">Вес</div>
+                        <div class="fs-5 fw-semibold">{{ dish.weight }} г</div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="text-secondary small">Размер порции</div>
+                        <div class="fs-5 fw-semibold">{{ dish.weight|weight_label }}</div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="text-secondary small">Заказывали раз</div>
+                        <div class="fs-5 fw-semibold">{{ ordered_times }}</div>
+                    </div>
                 </div>
-                <a href="/menu/" class="btn btn-outline-secondary">Назад в меню</a>
-                <a href="/orders/create/" class="btn btn-success ms-1">Оформить заказ</a>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'restaurant:dish_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Назад в меню
+                    </a>
+                    <a href="{% url 'orders:order_create' %}" class="btn btn-success">
+                        <i class="bi bi-bag-check"></i> Оформить заказ
+                    </a>
+                </div>
             </div>
         </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card info-card mb-4">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-info-circle text-success"></i> О блюде</h2>
+                <ul class="list-unstyled text-secondary mb-0">
+                    <li class="mb-2"><strong>Категория:</strong> {{ dish.category.name }}</li>
+                    <li class="mb-2"><strong>Вес:</strong> {{ dish.weight }} г</li>
+                    <li class="mb-2"><strong>Цена:</strong> {{ dish.price|currency }}</li>
+                    <li><strong>В заказах:</strong> {{ ordered_times }} раз</li>
+                </ul>
+            </div>
+        </div>
+        {% show_popular_dishes 3 %}
     </div>
 </div>
 {% endblock %}

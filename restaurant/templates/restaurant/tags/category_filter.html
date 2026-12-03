@@ -1,0 +1,22 @@
+<div class="card info-card mb-4">
+    <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-tags text-success"></i> Категории
+    </div>
+    <div class="list-group list-group-flush">
+        <a href="{% url 'restaurant:dish_list' %}{% if request.GET.q %}?q={{ request.GET.q }}{% endif %}"
+           class="list-group-item list-group-item-action d-flex justify-content-between align-items-center
+                  {% if not selected_category %}active{% endif %}">
+            Все категории
+        </a>
+        {% for category in categories %}
+        <a href="?category={{ category.pk }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}"
+           class="list-group-item list-group-item-action d-flex justify-content-between align-items-center
+                  {% if selected_category == category.pk|stringformat:'s' %}active{% endif %}">
+            {{ category.name }}
+            <span class="badge rounded-pill {% if selected_category == category.pk|stringformat:'s' %}text-bg-light{% else %}text-bg-secondary{% endif %}">
+                {{ category.dishes_count }}
+            </span>
+        </a>
+        {% endfor %}
+    </div>
+</div>

@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load restaurant_tags %}
+
+{% block title %}Статистика — Ресторан «Уют»{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <h1 class="h2 fw-bold mb-1">Статистика ресторана</h1>
+        <p class="text-secondary mb-0">Сводные данные по меню, заказам и столикам.</p>
+    </div>
+    <a href="{% url 'core:home' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> На главную
+    </a>
+</div>
+
+{% average_price as avg_price %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card text-bg-success info-card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-egg-fried fs-2"></i>
+                <h2 class="h5 mt-2 mb-1">Всего блюд</h2>
+                <div class="display-6 fw-bold">{% total_dishes %}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card text-bg-primary info-card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-cash-coin fs-2"></i>
+                <h2 class="h5 mt-2 mb-1">Средняя цена</h2>
+                <div class="fs-3 fw-bold">{{ avg_price|currency }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card text-bg-dark info-card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-receipt fs-2"></i>
+                <h2 class="h5 mt-2 mb-1">Заказов</h2>
+                <div class="display-6 fw-bold">{{ orders_count }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card text-bg-warning info-card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-coin fs-2"></i>
+                <h2 class="h5 mt-2 mb-1">Выручка</h2>
+                <div class="fs-3 fw-bold">{{ revenue|currency }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card info-card h-100">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-tags text-success"></i> Блюда по категориям
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Категория</th>
+                            <th class="text-end">Блюд</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for category in categories %}
+                        <tr>
+                            <td>{{ category.name }}</td>
+                            <td class="text-end">
+                                <span class="badge text-bg-success">{{ category.dishes_count }}</span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2" class="text-secondary">Категорий пока нет.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card info-card h-100">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-table text-success"></i> Столики
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Столик</th>
+                            <th>Мест</th>
+                            <th>Статус</th>
+                            <th class="text-end">Заказов</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for table in tables %}
+                        <tr>
+                            <td>№{{ table.number }}</td>
+                            <td>{{ table.seats }}</td>
+                            <td>
+                                <span class="badge text-bg-{{ table.status|status_color }}">
+                                    {{ table.status }}
+                                </span>
+                            </td>
+                            <td class="text-end">{{ table.orders_count }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-secondary">Столиков пока нет.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <div class="alert alert-success mb-0">
+            <strong>Самое дешёвое блюдо:</strong>
+            {% if cheapest %}{{ cheapest.name }} — {{ cheapest.price|currency }}{% else %}—{% endif %}
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="alert alert-secondary mb-0">
+            <strong>Самое дорогое блюдо:</strong>
+            {% if most_expensive %}{{ most_expensive.name }} — {{ most_expensive.price|currency }}{% else %}—{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
