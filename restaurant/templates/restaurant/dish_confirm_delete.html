@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load restaurant_tags %}
+
+{% block title %}Удаление блюда — Ресторан «Уют»{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Главная</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'restaurant:dish_list' %}">Меню</a></li>
+        <li class="breadcrumb-item">
+            <a href="{% url 'restaurant:dish_detail' dish.pk %}">{{ dish.name }}</a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">Удаление</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card info-card border-danger">
+            <div class="card-header bg-danger text-white py-3">
+                <h1 class="h4 mb-0"><i class="bi bi-exclamation-triangle"></i> Удаление блюда</h1>
+            </div>
+            <div class="card-body p-4">
+                <p class="lead mb-2">
+                    Вы действительно хотите удалить блюдо
+                    <strong>«{{ dish.name }}»</strong>?
+                </p>
+                <p class="text-secondary">
+                    Действие необратимо: запись будет удалена из базы данных.
+                </p>
+
+                <div class="bg-light rounded-3 p-3 mb-4">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div class="text-secondary small">Категория</div>
+                            <div class="fw-semibold">{{ dish.category.name }}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-secondary small">Цена</div>
+                            <div class="fw-semibold">{{ dish.price|currency }}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-secondary small">Вес</div>
+                            <div class="fw-semibold">{{ dish.weight }} г</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-secondary small">Позиций в заказах</div>
+                            <div class="fw-semibold">{{ dish.order_items.count }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if dish.order_items.exists %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-info-circle"></i>
+                    Блюдо уже встречается в заказах. Связь с заказами защищена
+                    (on_delete=PROTECT), поэтому удаление может быть запрещено —
+                    тогда снимите блюдо с меню вместо удаления.
+                </div>
+                {% endif %}
+
+                {# Удаление выполняется только POST-запросом с CSRF-токеном #}
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash"></i> Да, удалить
+                        </button>
+                        <a href="{% url 'restaurant:dish_detail' dish.pk %}" class="btn btn-outline-secondary">
+                            Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

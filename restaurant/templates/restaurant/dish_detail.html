@@ -16,7 +16,14 @@
     <div class="col-lg-8">
         <div class="card info-card">
             <div class="card-body p-4 p-md-5">
-                <span class="badge text-bg-success mb-3">{{ dish.category.name }}</span>
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="badge text-bg-success">{{ dish.category.name }}</span>
+                    {% if dish.is_available %}
+                    <span class="badge text-bg-light text-success">доступно в меню</span>
+                    {% else %}
+                    <span class="badge text-bg-secondary">снято с меню</span>
+                    {% endif %}
+                </div>
                 <h1 class="fw-bold">{{ dish.name }}</h1>
                 <p class="text-secondary mt-3 fs-5">
                     {{ dish.description|default:"Описание скоро появится." }}
@@ -48,6 +55,12 @@
                     <a href="{% url 'orders:order_create' %}" class="btn btn-success">
                         <i class="bi bi-bag-check"></i> Оформить заказ
                     </a>
+                    <a href="{% url 'restaurant:dish_edit' dish.pk %}" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil-square"></i> Редактировать
+                    </a>
+                    <a href="{% url 'restaurant:dish_delete' dish.pk %}" class="btn btn-outline-danger">
+                        <i class="bi bi-trash"></i> Удалить
+                    </a>
                 </div>
             </div>
         </div>
@@ -61,7 +74,8 @@
                     <li class="mb-2"><strong>Категория:</strong> {{ dish.category.name }}</li>
                     <li class="mb-2"><strong>Вес:</strong> {{ dish.weight }} г</li>
                     <li class="mb-2"><strong>Цена:</strong> {{ dish.price|currency }}</li>
-                    <li><strong>В заказах:</strong> {{ ordered_times }} раз</li>
+                    <li class="mb-2"><strong>В заказах:</strong> {{ ordered_times }} раз</li>
+                    <li><strong>Добавлено:</strong> {{ dish.created_at|date:"d.m.Y H:i" }}</li>
                 </ul>
             </div>
         </div>

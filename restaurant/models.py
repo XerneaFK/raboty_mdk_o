@@ -43,6 +43,10 @@ class Dish(models.Model):
         related_name="dishes",
         verbose_name="Категория",
     )
+    # Доступно ли блюдо в меню (снятые с меню не показываются гостям).
+    is_available = models.BooleanField("Доступно в меню", default=True)
+    # Дата добавления заполняется автоматически и в формах не редактируется.
+    created_at = models.DateTimeField("Дата добавления", auto_now_add=True)
 
     class Meta:
         verbose_name = "Блюдо"

@@ -46,6 +46,9 @@ TABLES = [
     (5, 6), (6, 6), (7, 8), (8, 4),
 ]
 
+# Блюда, которые временно сняты с меню (для демонстрации фильтра is_available).
+UNAVAILABLE = {"Сырная тарелка", "Греческий салат", "Чай облепиховый"}
+
 
 class Command(BaseCommand):
     help = "Заполняет базу демонстрационными категориями, блюдами и столиками."
@@ -76,6 +79,10 @@ class Command(BaseCommand):
                 number=number, defaults={"seats": seats}
             )
             created_tables += int(created)
+
+        # Часть блюд снимаем с меню, чтобы работал фильтр по наличию.
+        Dish.objects.filter(name__in=UNAVAILABLE).update(is_available=False)
+        Dish.objects.exclude(name__in=UNAVAILABLE).update(is_available=True)
 
         # Несколько демонстрационных заказов, чтобы работали счётчики.
         if not Order.objects.exists():

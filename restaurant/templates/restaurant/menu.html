@@ -6,7 +6,7 @@
 {% block content %}
 <div class="row g-4">
     <div class="col-lg-9">
-        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
             <div>
                 <h1 class="h2 fw-bold mb-1">Меню ресторана</h1>
                 <p class="text-secondary mb-0">
@@ -19,37 +19,77 @@
             </a>
         </div>
 
-        <!-- GET-форма: поиск по названию и фильтр по категории -->
-        <form method="get" action="{% url 'restaurant:dish_list' %}" class="row g-2 align-items-end mb-4">
-            <div class="col-md-6">
-                <label for="q" class="form-label">Поиск по названию</label>
-                <input type="search" id="q" name="q" class="form-control"
-                       value="{{ search_query }}" placeholder="Например, паста">
+        <!-- GET-форма фильтрации: шесть параметров, комбинируются по «И» -->
+        <form method="get" action="{% url 'restaurant:dish_list' %}"
+              class="card info-card p-3 p-md-4 mb-4">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="{{ filter_form.q.id_for_label }}" class="form-label">
+                        {{ filter_form.q.label }}
+                    </label>
+                    {{ filter_form.q }}
+                </div>
+                <div class="col-md-3">
+                    <label for="{{ filter_form.category.id_for_label }}" class="form-label">
+                        {{ filter_form.category.label }}
+                    </label>
+                    {{ filter_form.category }}
+                </div>
+                <div class="col-md-3">
+                    <label for="{{ filter_form.is_available.id_for_label }}" class="form-label">
+                        {{ filter_form.is_available.label }}
+                    </label>
+                    {{ filter_form.is_available }}
+                </div>
+                <div class="col-6 col-md-3">
+                    <label for="{{ filter_form.price_from.id_for_label }}" class="form-label">
+                        {{ filter_form.price_from.label }}, ₽
+                    </label>
+                    {{ filter_form.price_from }}
+                </div>
+                <div class="col-6 col-md-3">
+                    <label for="{{ filter_form.price_to.id_for_label }}" class="form-label">
+                        {{ filter_form.price_to.label }}, ₽
+                    </label>
+                    {{ filter_form.price_to }}
+                </div>
+                <div class="col-md-3">
+                    <label for="{{ filter_form.ordering.id_for_label }}" class="form-label">
+                        {{ filter_form.ordering.label }}
+                    </label>
+                    {{ filter_form.ordering }}
+                </div>
+                <div class="col-md-3 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-success flex-grow-1">
+                        <i class="bi bi-funnel"></i> Применить
+                    </button>
+                    <a href="{% url 'restaurant:dish_list' %}" class="btn btn-outline-secondary">
+                        Сбросить
+                    </a>
+                </div>
             </div>
-            <div class="col-md-4">
-                <label for="category" class="form-label">Категория</label>
-                <select id="category" name="category" class="form-select">
-                    <option value="">Все категории</option>
-                    {% for category in categories %}
-                    <option value="{{ category.pk }}"
-                            {% if selected_category == category.pk|stringformat:'s' %}selected{% endif %}>
-                        {{ category.name }} ({{ category.dishes_count }})
-                    </option>
+
+            {% if filter_form.errors %}
+            <div class="alert alert-danger mt-3 mb-0">
+                <ul class="mb-0 ps-3">
+                    {% for field in filter_form %}
+                        {% for error in field.errors %}
+                        <li>{{ field.label }}: {{ error }}</li>
+                        {% endfor %}
                     {% endfor %}
-                </select>
+                    {% for error in filter_form.non_field_errors %}
+                    <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
             </div>
-            <div class="col-md-2 d-grid">
-                <button type="submit" class="btn btn-success">
-                    <i class="bi bi-search"></i> Найти
-                </button>
-            </div>
+            {% endif %}
         </form>
 
-        {% if search_query or selected_category %}
+        {% if has_filters %}
         <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span>
                 Найдено блюд: <strong>{{ paginator.count }}</strong>
-                {% if search_query %}по запросу «{{ search_query }}»{% endif %}
+                {% if filter_form.q.value %}по запросу «{{ filter_form.q.value }}»{% endif %}
             </span>
             <a href="{% url 'restaurant:dish_list' %}" class="btn btn-sm btn-outline-secondary">
                 Сбросить фильтры
@@ -60,11 +100,16 @@
         <div class="row g-4">
             {% for dish in dishes %}
             <div class="col-sm-6 col-xl-4">
-                <div class="card dish-card h-100">
+                <div class="card dish-card h-100 {% if not dish.is_available %}opacity-75{% endif %}">
                     <div class="card-body d-flex flex-column">
-                        <span class="badge text-bg-success align-self-start mb-2">
-                            {{ dish.category.name }}
-                        </span>
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge text-bg-success">{{ dish.category.name }}</span>
+                            {% if dish.is_available %}
+                            <span class="badge text-bg-light text-success">в меню</span>
+                            {% else %}
+                            <span class="badge text-bg-secondary">снято с меню</span>
+                            {% endif %}
+                        </div>
                         <h2 class="h5 card-title">{{ dish.name }}</h2>
                         <p class="text-secondary small flex-grow-1 mb-3">
                             {{ dish.description|default:"Описание скоро появится."|truncatewords:14 }}
@@ -77,9 +122,9 @@
                         </div>
                     </div>
                     <div class="card-footer bg-white border-0 d-flex gap-2">
-                        <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1"
+                        <button type="button" class="btn btn-outline-secondary btn-sm"
                                 data-bs-toggle="modal" data-bs-target="#dishModal{{ dish.pk }}">
-                            <i class="bi bi-eye"></i> Просмотр
+                            <i class="bi bi-eye"></i>
                         </button>
                         <a href="{% url 'restaurant:dish_detail' dish.pk %}"
                            class="btn btn-success btn-sm flex-grow-1">
@@ -104,6 +149,7 @@
                             <p><strong>Вес:</strong> {{ dish.weight }} г
                                 ({{ dish.weight|weight_label }})</p>
                             <p><strong>Цена:</strong> {{ dish.price|currency }}</p>
+                            <p><strong>Добавлено:</strong> {{ dish.created_at|date:"d.m.Y" }}</p>
                             <p class="mb-0">{{ dish.description|default:"Описание скоро появится." }}</p>
                         </div>
                         <div class="modal-footer">
@@ -118,8 +164,11 @@
             </div>
             {% empty %}
             <div class="col-12">
-                <div class="alert alert-info mb-0">
-                    Ничего не найдено. Попробуйте изменить запрос или выбрать другую категорию.
+                <div class="alert alert-warning mb-0">
+                    <i class="bi bi-search"></i>
+                    <strong>Ничего не найдено.</strong>
+                    Попробуйте изменить условия фильтра или
+                    <a href="{% url 'restaurant:dish_list' %}" class="alert-link">сбросить фильтры</a>.
                 </div>
             </div>
             {% endfor %}
@@ -131,7 +180,7 @@
                 {% if page_obj.has_previous %}
                 <li class="page-item">
                     <a class="page-link"
-                       href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">
+                       href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">
                         &laquo;
                     </a>
                 </li>
@@ -147,7 +196,7 @@
                     {% else %}
                     <li class="page-item">
                         <a class="page-link"
-                           href="?page={{ num }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">
+                           href="?page={{ num }}{% if querystring %}&{{ querystring }}{% endif %}">
                             {{ num }}
                         </a>
                     </li>
@@ -157,7 +206,7 @@
                 {% if page_obj.has_next %}
                 <li class="page-item">
                     <a class="page-link"
-                       href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">
+                       href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">
                         &raquo;
                     </a>
                 </li>
